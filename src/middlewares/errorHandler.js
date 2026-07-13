@@ -1,26 +1,17 @@
-import { ApiError } from '../utils/ApiError.js';
+import { mapError } from '../utils/mapError.js';
 
 export function errorHandler(err, req, res, next) {
-  if (err instanceof ApiError) {
-    return res.status(err.statusCode).json({
-      status: false,
-      message: err.message,
-      ...(err.errors && { errors: err.errors }),
-    });
-  }
-
-  if (err instanceof SyntaxError && err.status === 400 && 'body' in err) {
-    return res.status(400).json({
-      status: false,
-      message:
-        'Invalid request body. Please check your JSON syntax and Content-Type header.',
-    });
+  if (res.headersSent) {
+    return next(err);
   }
 
   console.error(err);
 
-  res.status(500).json({
-    success: false,
-    message: 'Internal Server Error',
+  const error = mapError(err);
+
+  return res.status(error.statusCode).json({
+    status: false,
+    message: error.message,
+    ...(error.errors && { errors: error.errors }),
   });
 }
