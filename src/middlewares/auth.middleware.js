@@ -1,40 +1,51 @@
 import { verifyAccessToken } from '../lib/jwt.js';
 import { ApiError } from '../utils/ApiError.js';
 
-export function authenticateUser(req, res, next) {
-  const authorization = req.headers.authorization;
+function extractUserFromToken(authorizationHeader) {
+  if (!authorizationHeader) return null;
 
-  if (!authorization)
-    throw new ApiError(401, 'Unauthorized: No token provided');
-
-  const [schema, token] = authorization.split(' ');
-
-  if (schema !== 'Bearer' || !token)
-    throw new ApiError(401, 'Unauthorized: Invalid token format');
+  const [schema, token] = authorizationHeader.split(' ');
+  if (schema !== 'Bearer' || !token) return null;
 
   try {
-    const payload = verifyAccessToken(token);
-    req.user = payload;
-
-    next();
-  } catch (error) {
-    return next(new ApiError(401, 'Invalid or expired token'));
+    return verifyAccessToken(token);
+  } catch {
+    return null;
   }
+}
+
+export function authenticateUser(req, res, next) {
+  const payload = extractUserFromToken(req.headers.authorization);
+
+  if (!payload) {
+    return next(new ApiError(401, 'Unauthorized: Invalid or missing token'));
+  }
+
+  req.user = payload;
+  next();
+}
+
+export function authenticateOptional(req, res, next) {
+  req.user = extractUserFromToken(req.headers.authorization);
+  next();
 }
 
 export function authorizeRoles(...roles) {
   return (req, res, next) => {
-    if (!req.user) {
-      throw new ApiError(401, 'Authentication required');
+    if (!req.user || !req.user.role) {
+      return next(new ApiError(401, 'Authentication required'));
     }
 
-    // admin has all permissions
-    if (req.user.role === 'ADMIN') {
+    const userRole = req.user.role.toUpperCase();
+    const allowedRoles = roles.map((r) => r.toUpperCase());
+
+    // Admin has all permission
+    if (userRole === 'ADMIN') {
       return next();
     }
 
-    if (!roles.includes(req.user.role)) {
-      throw new ApiError(403, 'Forbidden');
+    if (!allowedRoles.includes(userRole)) {
+      return next(new ApiError(403, 'Forbidden'));
     }
 
     next();
