@@ -7,6 +7,7 @@ import {
 } from '../middlewares/auth.middleware.js';
 import { postValidation } from '../validators/post.validator.js';
 import { validate } from '../middlewares/validate.middleware.js';
+import { nestedCommentRouter } from './comment.route.js';
 
 const postRouter = Router();
 
@@ -34,5 +35,7 @@ postRouter.delete(
   authorizeRoles('ADMIN'),
   postController.deletePost,
 );
+
+postRouter.use('/:postId/comments', nestedCommentRouter);
 
 export default postRouter;
