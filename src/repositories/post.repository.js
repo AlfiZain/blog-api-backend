@@ -6,12 +6,20 @@ export function create(postData) {
   });
 }
 
-export async function findAll(filters, skip, take) {
+export async function findAll(filters, skip, limit) {
   const [posts, total] = await prisma.$transaction([
     prisma.post.findMany({
       where: filters,
+      include: {
+        author: {
+          select: {
+            id: true,
+            username: true,
+          },
+        },
+      },
       skip,
-      take,
+      take: limit,
       orderBy: { createdAt: 'desc' },
     }),
     prisma.post.count({
@@ -24,9 +32,7 @@ export async function findAll(filters, skip, take) {
 
 export function findById(postId) {
   return prisma.post.findUnique({
-    where: {
-      id: postId,
-    },
+    where: { id: postId },
     include: {
       author: {
         select: {
@@ -51,6 +57,17 @@ export function destroy(postId) {
   return prisma.post.delete({
     where: {
       id: postId,
+    },
+  });
+}
+
+export function updateStatus(postId, status) {
+  return prisma.post.update({
+    where: {
+      id: postId,
+    },
+    data: {
+      status,
     },
   });
 }

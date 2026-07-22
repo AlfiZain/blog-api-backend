@@ -22,19 +22,29 @@ async function main() {
     },
   });
 
-  const post = await prisma.post.create({
+  const publishedPost = await prisma.post.create({
     data: {
-      title: 'Dummy Title',
-      content: 'Dummy content',
+      title: 'First Published Post',
+      content: 'This is a dummy published content.',
       authorId: user.id,
-      published: true,
+      status: 'PUBLISHED',
+      publishedAt: new Date(),
+    },
+  });
+
+  const draftPost = await prisma.post.create({
+    data: {
+      title: 'First Draft Post',
+      content: 'This is a dummy draft content.',
+      authorId: user.id,
+      status: 'DRAFT',
     },
   });
 
   const comment = await prisma.comment.create({
     data: {
-      content: 'Dummy comment',
-      postId: post.id,
+      content: 'This is a dummy comment on the published post.',
+      postId: publishedPost.id,
       userId: user.id,
     },
   });
@@ -55,6 +65,13 @@ async function main() {
   console.log(
     `Successfully seeded user: ${result.username} (${result.email}) with ${result.posts.length} dummy post(s).`,
   );
+
+  console.log('Posts details:');
+  result.posts.forEach((p) => {
+    console.log(
+      `- [${p.status}] "${p.title}" | Comments count: ${p.comments.length}`,
+    );
+  });
 }
 
 main()

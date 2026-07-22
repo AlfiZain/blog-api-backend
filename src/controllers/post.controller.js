@@ -2,15 +2,24 @@ import { matchedData } from 'express-validator';
 import * as postService from '../services/post.service.js';
 import { ApiError } from '../utils/ApiError.js';
 
+function getActor(req) {
+  const rawUserId = req.user?.sub;
+  const userId = rawUserId ? Number(rawUserId) : null;
+  return {
+    userId: Number.isInteger(userId) && userId > 0 ? userId : null,
+    role: req.user?.role,
+  };
+}
+
 export async function createPost(req, res) {
   const postData = matchedData(req);
-  const authorId = Number(req.user.sub);
+  const actor = getActor(req);
 
-  if (!Number.isInteger(authorId) || authorId <= 0) {
-    throw new ApiError(400, 'Author ID must be a positive integer');
+  if (!actor.userId) {
+    throw new ApiError(401, 'Unauthorized');
   }
 
-  const post = await postService.createPost(authorId, postData);
+  const post = await postService.createPost(actor.userId, postData);
 
   return res.status(201).json({
     success: true,
@@ -20,40 +29,22 @@ export async function createPost(req, res) {
 }
 
 export async function getPosts(req, res) {
-  const authorQuery = req.query.author;
-  const page = req.query.page === undefined ? 1 : Number(req.query.page);
-  const limit = req.query.limit === undefined ? 10 : Number(req.query.limit);
-
-  if (
-    !Number.isInteger(page) ||
-    page < 1 ||
-    !Number.isInteger(limit) ||
-    limit < 1
-  ) {
-    throw new ApiError(400, 'Page and limit must be positive integers');
-  }
-
-  const rawUserId = req.user?.sub;
-  const currentUserId = rawUserId ? Number(rawUserId) : null;
+  const { page = 1, limit = 10, author: authorQuery } = matchedData(req);
+  const actor = getActor(req);
 
   let authorId = null;
-
   if (authorQuery?.toLowerCase() === 'me') {
-    if (!Number.isInteger(currentUserId) || currentUserId <= 0) {
+    if (!actor.userId) {
       throw new ApiError(401, 'You must be logged in to view your own posts');
     }
-
-    authorId = currentUserId;
+    authorId = actor.userId;
   } else if (authorQuery !== undefined) {
     authorId = Number(authorQuery);
-
-    if (!Number.isInteger(authorId) || authorId <= 0) {
-      throw new ApiError(400, 'Author ID must be a positive integer');
-    }
   }
 
   const { posts, pagination } = await postService.getPosts(
     authorId,
+    actor,
     page,
     limit,
   );
@@ -66,17 +57,10 @@ export async function getPosts(req, res) {
 }
 
 export async function getPostById(req, res) {
-  const postId = Number(req.params.postId);
+  const { postId } = matchedData(req);
+  const actor = getActor(req);
 
-  if (!Number.isInteger(postId) || postId <= 0) {
-    throw new ApiError(400, 'Post ID must be a positive integer');
-  }
-
-  const post = await postService.getPostById(postId);
-
-  if (!post) {
-    throw new ApiError(404, 'Post not found');
-  }
+  const post = await postService.getPostById(postId, actor);
 
   return res.status(200).json({
     success: true,
@@ -85,17 +69,8 @@ export async function getPostById(req, res) {
 }
 
 export async function updatePost(req, res) {
-  const newPostData = matchedData(req);
-  const postId = Number(req.params.postId);
-
-  if (!Number.isInteger(postId) || postId <= 0) {
-    throw new ApiError(400, 'Post ID must be a positive integer');
-  }
-
-  const actor = {
-    userId: Number(req.user.sub),
-    role: req.user.role,
-  };
+  const { postId, ...newPostData } = matchedData(req);
+  const actor = getActor(req);
 
   const post = await postService.updatePost(postId, actor, newPostData);
 
@@ -107,21 +82,39 @@ export async function updatePost(req, res) {
 }
 
 export async function deletePost(req, res) {
-  const postId = Number(req.params.postId);
-
-  if (!Number.isInteger(postId) || postId <= 0) {
-    throw new ApiError(400, 'Post ID must be a positive integer');
-  }
-
-  const actor = {
-    userId: Number(req.user.sub),
-    role: req.user.role,
-  };
+  const { postId } = matchedData(req);
+  const actor = getActor(req);
 
   await postService.deletePost(postId, actor);
 
   return res.status(200).json({
     success: true,
     message: 'Post deleted successfully',
+  });
+}
+
+export async function publishPost(req, res) {
+  const { postId } = matchedData(req);
+  const actor = getActor(req);
+
+  const post = await postService.publishPost(postId, actor);
+
+  return res.status(200).json({
+    success: true,
+    message: 'Post published successfully',
+    data: post,
+  });
+}
+
+export async function unpublishPost(req, res) {
+  const { postId } = matchedData(req);
+  const actor = getActor(req);
+
+  const post = await postService.unpublishPost(postId, actor);
+
+  return res.status(200).json({
+    success: true,
+    message: 'Post unpublished successfully',
+    data: post,
   });
 }
