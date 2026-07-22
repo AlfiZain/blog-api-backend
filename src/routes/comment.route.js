@@ -1,29 +1,48 @@
 import { Router } from 'express';
 import { authenticateUser } from '../middlewares/auth.middleware.js';
 import * as commentController from '../controllers/comment.controller.js';
-import { commentValidation } from '../validators/comment.validator.js';
+import {
+  commentValidation,
+  validatePostIdParam,
+  validateCommentIdParam,
+  validateGetCommentsQuery,
+} from '../validators/comment.validator.js';
 import { validate } from '../middlewares/validate.middleware.js';
 
 export const nestedCommentRouter = Router({ mergeParams: true });
-nestedCommentRouter.get('/', commentController.getCommentsByPostId);
+
+nestedCommentRouter.get(
+  '/',
+  validatePostIdParam,
+  validateGetCommentsQuery,
+  validate,
+  commentController.getCommentsByPostId,
+);
+
 nestedCommentRouter.post(
   '/',
   authenticateUser,
+  validatePostIdParam,
   commentValidation,
   validate,
   commentController.createComment,
 );
 
 export const commentRouter = Router();
+
 commentRouter.put(
   '/:commentId',
   authenticateUser,
+  validateCommentIdParam,
   commentValidation,
   validate,
   commentController.updateComment,
 );
+
 commentRouter.delete(
   '/:commentId',
   authenticateUser,
+  validateCommentIdParam,
+  validate,
   commentController.deleteComment,
 );

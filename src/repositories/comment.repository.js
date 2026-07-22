@@ -10,6 +10,14 @@ export async function findByPostId(postId, skip, take) {
   const [comments, total] = await prisma.$transaction([
     prisma.comment.findMany({
       where: { postId },
+      include: {
+        user: {
+          select: {
+            id: true,
+            username: true,
+          },
+        },
+      },
       skip,
       take,
       orderBy: { createdAt: 'desc' },

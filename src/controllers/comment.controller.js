@@ -2,23 +2,27 @@ import { matchedData } from 'express-validator';
 import * as commentService from '../services/comment.service.js';
 import { ApiError } from '../utils/ApiError.js';
 
+function getActor(req) {
+  const rawUserId = req.user?.sub;
+  const userId = rawUserId ? Number(rawUserId) : null;
+  return {
+    userId: Number.isInteger(userId) && userId > 0 ? userId : null,
+    role: req.user?.role,
+  };
+}
+
 export async function createComment(req, res) {
-  const commentData = matchedData(req);
-  const postId = Number(req.params.postId);
-  const userId = Number(req.user.sub);
+  const { postId, ...commentData } = matchedData(req);
+  const actor = getActor(req);
 
-  if (!Number.isInteger(postId) || postId <= 0) {
-    throw new ApiError(400, 'Post ID must be a positive integer');
-  }
-
-  if (!Number.isInteger(userId) || userId <= 0) {
-    throw new ApiError(400, 'User ID must be a positive integer');
+  if (!actor.userId) {
+    throw new ApiError(401, 'Unauthorized');
   }
 
   const comment = await commentService.createComment(
-    commentData,
-    userId,
     postId,
+    actor,
+    commentData,
   );
 
   return res.status(201).json({
@@ -29,25 +33,12 @@ export async function createComment(req, res) {
 }
 
 export async function getCommentsByPostId(req, res) {
-  const postId = Number(req.params.postId);
-  const page = req.query.page === undefined ? 1 : Number(req.query.page);
-  const limit = req.query.limit === undefined ? 10 : Number(req.query.limit);
-
-  if (!Number.isInteger(postId) || postId <= 0) {
-    throw new ApiError(400, 'Post ID must be a positive integer');
-  }
-
-  if (
-    !Number.isInteger(page) ||
-    page < 1 ||
-    !Number.isInteger(limit) ||
-    limit < 1
-  ) {
-    throw new ApiError(400, 'Page and limit must be positive integers');
-  }
+  const { postId, page = 1, limit = 10 } = matchedData(req);
+  const actor = getActor(req);
 
   const { comments, pagination } = await commentService.getCommentsByPostId(
     postId,
+    actor,
     page,
     limit,
   );
@@ -60,17 +51,8 @@ export async function getCommentsByPostId(req, res) {
 }
 
 export async function updateComment(req, res) {
-  const commentData = matchedData(req);
-  const commentId = Number(req.params.commentId);
-
-  if (!Number.isInteger(commentId) || commentId <= 0) {
-    throw new ApiError(400, 'Comment ID must be a positive integer');
-  }
-
-  const actor = {
-    ownerId: req.user.sub,
-    role: req.user.role,
-  };
+  const { commentId, ...commentData } = matchedData(req);
+  const actor = getActor(req);
 
   const comment = await commentService.updateComment(
     commentId,
@@ -86,16 +68,8 @@ export async function updateComment(req, res) {
 }
 
 export async function deleteComment(req, res) {
-  const commentId = Number(req.params.commentId);
-
-  if (!Number.isInteger(commentId) || commentId <= 0) {
-    throw new ApiError(400, 'Comment ID must be a positive integer');
-  }
-
-  const actor = {
-    ownerId: req.user.sub,
-    role: req.user.role,
-  };
+  const { commentId } = matchedData(req);
+  const actor = getActor(req);
 
   await commentService.deleteComment(commentId, actor);
 
