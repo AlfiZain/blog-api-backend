@@ -25,6 +25,7 @@ postRouter.get(
 
 postRouter.get(
   '/:postId',
+  authenticateOptional,
   validatePostId,
   validate,
   postController.getPostById,

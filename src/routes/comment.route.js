@@ -1,5 +1,8 @@
 import { Router } from 'express';
-import { authenticateUser } from '../middlewares/auth.middleware.js';
+import {
+  authenticateOptional,
+  authenticateUser,
+} from '../middlewares/auth.middleware.js';
 import * as commentController from '../controllers/comment.controller.js';
 import {
   commentValidation,
@@ -13,6 +16,7 @@ export const nestedCommentRouter = Router({ mergeParams: true });
 
 nestedCommentRouter.get(
   '/',
+  authenticateOptional,
   validatePostIdParam,
   validateGetCommentsQuery,
   validate,
