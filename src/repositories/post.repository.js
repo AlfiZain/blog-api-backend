@@ -17,6 +17,9 @@ export async function findAll(filters, skip, limit) {
             username: true,
           },
         },
+        _count: {
+          select: { comments: true },
+        },
       },
       skip,
       take: limit,
@@ -39,6 +42,9 @@ export function findById(postId) {
           id: true,
           username: true,
         },
+      },
+      _count: {
+        select: { comments: true },
       },
     },
   });
