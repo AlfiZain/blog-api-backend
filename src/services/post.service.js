@@ -53,9 +53,12 @@ function getAccessFilter(actor) {
 }
 
 export async function createPost(authorId, postData) {
+  const isPublished = postData.status?.toUpperCase() === 'PUBLISHED';
+
   return postRepository.create({
     ...postData,
     authorId,
+    publishedAt: isPublished ? postData.publishedAt || new Date() : null,
   });
 }
 
@@ -94,8 +97,12 @@ export async function getPostById(postId, actor) {
 export async function updatePost(postId, actor, newPostData) {
   const post = await getPostOrThrow(postId);
   ensureCanModify(post, actor);
+  const isPublished = newPostData.status?.toUpperCase() === 'PUBLISHED';
 
-  return postRepository.update(postId, newPostData);
+  return postRepository.update(postId, {
+    ...newPostData,
+    publishedAt: isPublished ? newPostData.publishedAt || new Date() : null,
+  });
 }
 
 export async function deletePost(postId, actor) {
@@ -109,12 +116,12 @@ export async function publishPost(postId, actor) {
   const post = await getPostOrThrow(postId);
   ensureCanModify(post, actor);
 
-  return postRepository.updateStatus(postId, 'PUBLISHED');
+  return postRepository.updateStatus(postId, 'PUBLISHED', new Date());
 }
 
 export async function unpublishPost(postId, actor) {
   const post = await getPostOrThrow(postId);
   ensureCanModify(post, actor);
 
-  return postRepository.updateStatus(postId, 'DRAFT');
+  return postRepository.updateStatus(postId, 'DRAFT', null);
 }

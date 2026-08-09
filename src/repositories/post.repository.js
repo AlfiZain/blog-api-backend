@@ -67,13 +67,14 @@ export function destroy(postId) {
   });
 }
 
-export function updateStatus(postId, status) {
+export function updateStatus(postId, status, publishedAt = null) {
   return prisma.post.update({
     where: {
       id: postId,
     },
     data: {
       status,
+      publishedAt,
     },
   });
 }
