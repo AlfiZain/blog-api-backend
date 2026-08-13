@@ -6,6 +6,33 @@ export function create(commentData) {
   });
 }
 
+export async function findAll(skip, take) {
+  const [comments, total] = await prisma.$transaction([
+    prisma.comment.findMany({
+      include: {
+        user: {
+          select: {
+            username: true,
+          },
+        },
+        post: {
+          select: {
+            title: true,
+          },
+        },
+      },
+      skip,
+      take,
+      orderBy: {
+        createdAt: 'desc',
+      },
+    }),
+    prisma.comment.count(),
+  ]);
+
+  return { comments, total };
+}
+
 export async function findByPostId(postId, skip, take) {
   const [comments, total] = await prisma.$transaction([
     prisma.comment.findMany({

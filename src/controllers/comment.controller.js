@@ -32,6 +32,21 @@ export async function createComment(req, res) {
   });
 }
 
+export async function getComments(req, res) {
+  const { page = 1, limit = 10 } = matchedData(req);
+
+  const { comments, pagination } = await commentService.getComments(
+    page,
+    limit,
+  );
+
+  return res.status(200).json({
+    success: true,
+    data: comments,
+    pagination,
+  });
+}
+
 export async function getCommentsByPostId(req, res) {
   const { postId, page = 1, limit = 10 } = matchedData(req);
   const actor = getActor(req);

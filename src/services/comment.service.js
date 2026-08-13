@@ -35,6 +35,26 @@ export async function createComment(postId, actor, commentData) {
   });
 }
 
+export async function getComments(page, limit) {
+  const skip = (page - 1) * limit;
+
+  const { comments, total } = await commentRepository.findAll(skip, limit);
+
+  const totalPages = Math.ceil(total / limit);
+
+  return {
+    comments,
+    pagination: {
+      totalItems: total,
+      totalPages,
+      currentPage: page,
+      limit,
+      hasNextPage: page < totalPages,
+      hasPreviousPage: page > 1,
+    },
+  };
+}
+
 export async function getCommentsByPostId(postId, actor, page, limit) {
   await postService.getPostById(postId, actor);
 

@@ -2,6 +2,7 @@ import { Router } from 'express';
 import {
   authenticateOptional,
   authenticateUser,
+  authorizeRoles,
 } from '../middlewares/auth.middleware.js';
 import * as commentController from '../controllers/comment.controller.js';
 import {
@@ -33,6 +34,15 @@ nestedCommentRouter.post(
 );
 
 export const commentRouter = Router();
+
+commentRouter.get(
+  '/',
+  authenticateUser,
+  authorizeRoles('ADMIN'),
+  validateGetCommentsQuery,
+  validate,
+  commentController.getComments,
+);
 
 commentRouter.put(
   '/:commentId',
