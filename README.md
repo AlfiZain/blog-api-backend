@@ -315,24 +315,12 @@ DRAFT
 
 ---
 
-## Related Project
+## Related Projects & Links
 
 This backend is part of a larger Blog API project:
 
-```text
-Blog API
-│
-├── Backend API
-├── Public Blog Frontend
-└── Admin Frontend
-```
-
-The backend provides the API consumed by both frontend applications.
-
-## Project Links
-
-| Project         | Repository                                                     | Live Site                         |
-| --------------- | -------------------------------------------------------------- | --------------------------------- |
-| Backend API     | [GitHub](https://github.com/AlfiZain/blog-api-backend)         | —                                 |
-| Public Blog     | [GitHub](https://github.com/AlfiZain/blog-api-frontend-public) | [Live](YOUR_PUBLIC_BLOG_LIVE_URL) |
-| Admin Dashboard | [GitHub](https://github.com/AlfiZain/blog-api-frontend-admin)  | [Live](YOUR_ADMIN_LIVE_URL)       |
+| Project         | Repository                                                     | Live Site                                                |
+| --------------- | -------------------------------------------------------------- | -------------------------------------------------------- |
+| Backend API     | [GitHub](https://github.com/AlfiZain/blog-api-backend)         | —                                                        |
+| Public Blog     | [GitHub](https://github.com/AlfiZain/blog-api-public-frontend) | [Live](https://blog-api-public-frontend-alfi.vercel.app) |
+| Admin Dashboard | [GitHub](https://github.com/AlfiZain/blog-api-admin-frontend)  | [Live](https://blog-api-admin-frontend-alfi.vercel.app)  |
